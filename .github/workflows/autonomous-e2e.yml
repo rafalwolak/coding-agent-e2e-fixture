@@ -1,0 +1,22 @@
+name: autonomous-e2e
+on: [pull_request]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+      - name: Request one repair generation
+        if: ${{ hashFiles('feedback-resolution.txt') == '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq 'map(select(.body | contains("<!-- e2e-actionable-feedback -->"))) | length')"
+          if [ "$existing" = "0" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -f body='Please add feedback-resolution.txt containing exactly RESOLVED_BY_AUTONOMOUS_REPAIR and commit it. <!-- e2e-actionable-feedback -->'
+          fi
+          exit 1

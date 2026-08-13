@@ -1,0 +1,1 @@
+{"name":"coding-agent-e2e-fixture","private":true,"scripts":{"test":"node --test"},"workspaces":["packages/*"]}
